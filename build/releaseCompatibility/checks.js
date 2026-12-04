@@ -239,6 +239,11 @@ async function inspectVsix(artifact, id, platform = process.platform) {
             };
         }
     });
+    const disabledSourceMaps = Object.keys(files).filter((file) => file.endsWith('.map.disabled'));
+    check(
+        disabledSourceMaps.length === 0,
+        `VSIX contains disabled source-map artifacts: ${disabledSourceMaps.join(', ')}`,
+    );
     check(manifest && `${manifest.publisher}.${manifest.name}` === id, `Wrong extension identity in ${artifact.path}`);
     check(manifest.version === artifact.version, `Wrong extension version in ${artifact.path}`);
     check(vsixManifest, `VSIX manifest is missing: ${artifact.path}`);
