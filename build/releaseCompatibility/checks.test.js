@@ -51,7 +51,7 @@ function plan() {
     };
 }
 
-async function fixtureVsix(id = 'ms-python.python', pet = true, target = `${process.platform}-x64`) {
+async function fixtureVsix(id = 'ms-python.python', pet = true, target = `${process.platform}-x64`, includeDisabledMap = false) {
     const zip = new JSZip();
     const [publisher, name] = id.split('.');
     zip.file('extension/package.json', JSON.stringify({ publisher, name, version, main: './index.js' }));
@@ -60,6 +60,9 @@ async function fixtureVsix(id = 'ms-python.python', pet = true, target = `${proc
         `<PackageManifest><Metadata><Identity Id="${name}" Publisher="${publisher}" Version="${version}" TargetPlatform="${target}"/></Metadata></PackageManifest>`,
     );
     zip.file('extension/index.js', 'module.exports = {};');
+    if (includeDisabledMap) {
+        zip.file('extension/out/client/extension.js.map.disabled', 'disabled source map');
+    }
     if (pet)
         zip.file(
             `extension/python-env-tools/bin/${process.platform === 'win32' ? 'pet.exe' : 'pet'}`,
@@ -152,6 +155,14 @@ describe('Packaged release compatibility guards', () => {
         await assert.rejects(inspectVsix({ ...artifact, sha256: hash }, 'ms-python.python'), CheckFailure);
         await assert.rejects(inspectVsix(artifact, 'ms-python.vscode-python-envs'), CheckFailure);
         await assert.rejects(inspectVsix({ ...artifact, version: '2026.8.0' }, 'ms-python.python'), CheckFailure);
+    });
+
+    it('rejects disabled source-map artifacts in packaged VSIX files', async () => {
+        const artifact = await fixtureVsix('ms-python.python', true, `${process.platform}-x64`, true);
+        await assert.rejects(
+            inspectVsix(artifact, 'ms-python.python'),
+            (error) => error instanceof CheckFailure && /disabled source-map artifacts/.test(error.message),
+        );
     });
 
     it('uses the original candidate VSIX version and hash without replacing its bytes or PET', async () => {
