@@ -1,4 +1,5 @@
 **/*.map
+**/*.map.disabled
 **/*.analyzer.html
 **/.env
 *.vsix
